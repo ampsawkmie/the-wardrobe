@@ -52,23 +52,25 @@ function occasionScore(i,occasion,slot=""){if(!occasion)return 0;let declared=i.
 function stableHash(s){let h=2166136261;for(let j=0;j<s.length;j++){h^=s.charCodeAt(j);h=Math.imul(h,16777619);}return h>>>0;}
 function layerFits(i,mode,top){if(mode==="none"||i.id===top.id)return false;if(top.type==="sweater"&&i.type==="sweater")return false;if(mode==="light"&&i.type==="puffer")return false;if(mode==="warm"&&i.type==="vest")return false;return true;}
 function suggestOutfits(items,occasion="",day=Math.floor(Date.now()/86400000),shuffle=0,limit=4,options={}){
- const mode=WARMTH.some(([k])=>k===options.warmth)?options.warmth:"auto";
+ let mode=WARMTH.some(([k])=>k===options.warmth)?options.warmth:"auto";
+ const anchor=items.find(i=>i.id===options.anchorId&&!i.unavailable),anchorSlot=anchor?["top","bottom","shoes","layer"].find(k=>outfitSlot(anchor,k)):null;
+ if(anchorSlot==="layer"&&mode==="none")mode="auto";
  const byId=new Map(items.map(i=>[i.id,i])),learned=(Array.isArray(options.savedLooks)?options.savedLooks:[]).filter(o=>o.favourite||o.lastWorn).slice().sort((a,b)=>Number(b.favourite)-Number(a.favourite)||b.lastWorn-a.lastWorn).slice(0,40).map(o=>({top:byId.get(o.pieces?.top),bottom:byId.get(o.pieces?.bottom),shoe:byId.get(o.pieces?.shoes),weight:o.favourite?1.25:.7,occasion:o.occasion})).filter(o=>o.top&&o.bottom);
  const affinity=(t,b)=>{let best=0;for(const o of learned){const colours=(o.top.color===t.color?1:0)+(o.bottom.color===b.color?1:0),types=(o.top.type===t.type?0.5:0)+(o.bottom.type===b.type?0.5:0);best=Math.max(best,(colours+types)*o.weight*(o.occasion===occasion?1:.8));}return Math.min(2.4,best);};
 
  const scoreOcc=(i,slot)=>occasionScore(i,occasion,slot);
  const rotation=i=>rotationScore(i,day)*.58+(i.favourite?.18:0);
  const jitter=(...ids)=>(stableHash(ids.join("|")+"|"+day+"|"+shuffle)%1000)/1000;
- const pool=slot=>{const all=items.filter(i=>!i.unavailable&&outfitSlot(i,slot));let eligible=all.filter(i=>scoreOcc(i,slot)>-4);if(!eligible.length&&["top","bottom"].includes(slot))eligible=all;return eligible.slice().sort((a,b)=>scoreOcc(b,slot)+rotation(b)+jitter(b.id)-scoreOcc(a,slot)-rotation(a)-jitter(a.id)).slice(0,28);};
+ const pool=slot=>{if(anchor&&slot===anchorSlot)return [anchor];const all=items.filter(i=>!i.unavailable&&outfitSlot(i,slot));let eligible=all.filter(i=>scoreOcc(i,slot)>-4);if(!eligible.length&&["top","bottom"].includes(slot))eligible=all;return eligible.slice().sort((a,b)=>scoreOcc(b,slot)+rotation(b)+jitter(b.id)-scoreOcc(a,slot)-rotation(a)-jitter(a.id)).slice(0,28);};
  const tops=pool("top"),bottoms=pool("bottom"),shoes=pool("shoes"),layers=mode==="none"?[]:pool("layer"),pairs=[];if(!tops.length||!bottoms.length)return [];
  const choose=(arr,rank)=>arr.map(i=>[i,rank(i)]).sort((a,b)=>b[1]-a[1]).slice(0,2);
  for(const t of tops)for(const b of bottoms){
   const preference=affinity(t,b);const pairScore=colorScore(t,b)+preference+scoreOcc(t,"top")*.8+scoreOcc(b,"bottom")*.8+rotation(t)+rotation(b)+jitter(t.id,b.id)*1.5;
   const shoeChoices=choose(shoes,i=>colorScore(i,b)*.52+colorScore(i,t)*.27+scoreOcc(i,"shoes")*.6+rotation(i)+jitter(i.id,t.id,b.id)*.7);
-  const layerChoices=choose(layers.filter(i=>layerFits(i,mode,t)),i=>colorScore(i,t)*.47+colorScore(i,b)*.32+scoreOcc(i,"layer")*.55+rotation(i)+jitter(i.id,b.id)*.7+(mode==="warm"&&i.type==="puffer"?1.6:mode==="light"&&i.type==="vest"?1.1:0));
+  const layerChoices=choose(layers.filter(i=>layerFits(i,anchorSlot==="layer"?"auto":mode,t)),i=>colorScore(i,t)*.47+colorScore(i,b)*.32+scoreOcc(i,"layer")*.55+rotation(i)+jitter(i.id,b.id)*.7+(mode==="warm"&&i.type==="puffer"?1.6:mode==="light"&&i.type==="vest"?1.1:0));
   const base=quietColors.has(t.color)&&quietColors.has(b.color)?"Tonal or neutral foundation":quietColors.has(t.color)||quietColors.has(b.color)?"Colour balanced with a neutral":"Coordinated colour pairing";
   const ss=shoeChoices.length?shoeChoices:[[null,0]],ls=layerChoices.length?layerChoices:[[null,0]];
-  for(const [sh,sc] of ss)for(const [la,lc] of ls){const reason=(preference>=1.5?"From your saved style · ":"")+t.colorName+" + "+b.colorName+(sh?" · "+sh.colorName.toLowerCase()+" footwear":"")+(la?" · "+la.colorName.toLowerCase()+" layer":"");pairs.push({pieces:{top:t.id,bottom:b.id,...(sh?{shoes:sh.id}:{}),...(la?{layer:la.id}:{})},score:pairScore+sc*.65+lc*.65,occasion,reason});}
+  for(const [sh,sc] of ss)for(const [la,lc] of ls){if(anchor&&anchorSlot&&![t,b,sh,la].some(i=>i?.id===anchor.id))continue;const reason=(preference>=1.5?"From your saved style · ":"")+t.colorName+" + "+b.colorName+(sh?" · "+sh.colorName.toLowerCase()+" footwear":"")+(la?" · "+la.colorName.toLowerCase()+" layer":"");pairs.push({pieces:{top:t.id,bottom:b.id,...(sh?{shoes:sh.id}:{}),...(la?{layer:la.id}:{})},score:pairScore+sc*.65+lc*.65,occasion,reason});}
  }
  pairs.sort((a,b)=>b.score-a.score);const chosen=[],used=new Map(),pairUsed=new Set();
  for(let n=0;n<limit;n++){let best=null,bestScore=-Infinity;for(const p of pairs){if(chosen.includes(p)||pairUsed.has(p.pieces.top+"|"+p.pieces.bottom))continue;const diversity=Object.entries(p.pieces).reduce((v,[slot,id])=>v+(used.get(id)||0)*(slot==="top"||slot==="bottom"?4.8:2.2),0);const score=p.score-diversity;if(score>bestScore){best=p;bestScore=score;}}if(!best)break;chosen.push(best);pairUsed.add(best.pieces.top+"|"+best.pieces.bottom);for(const id of Object.values(best.pieces))used.set(id,(used.get(id)||0)+1);}

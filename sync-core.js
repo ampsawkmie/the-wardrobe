@@ -12,5 +12,6 @@ async function merge(local,remote,base,policy="pause"){
  if(conflicts.length&&policy==="pause")return {state:null,conflicts};
  return {state:C.state({...L.s,...output,style,theme,started:L.s.started||R.s.started}),conflicts};
 }
-return {baseline,validateBaseline,merge};
+async function sameContent(a,b){const [x,y]=await Promise.all([baseline(a),baseline(b)]);const sorted=v=>JSON.stringify({...v,items:v.items.sort((a,b)=>a[0].localeCompare(b[0])),looks:v.looks.sort((a,b)=>a[0].localeCompare(b[0]))});return sorted(x)===sorted(y);}
+return {baseline,validateBaseline,merge,sameContent};
 });

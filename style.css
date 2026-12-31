@@ -365,3 +365,32 @@ body{background:radial-gradient(ellipse at 95% -5%,color-mix(in srgb,var(--tint)
  .density-btn svg{width:20px}
 }
 @media(max-width:780px){.categories{gap:4px}.categories .chip{font-size:.74rem;padding:6px 8px;gap:4px;min-height:37px}.categories .chip-count{font-size:.64rem}}
+
+/* Phase 7 — quiet, editorial, iPhone-first styling. */
+.daily-context{margin:14px 0 8px;display:grid;gap:8px}
+.weather-brief{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;border-radius:17px;background:linear-gradient(120deg,color-mix(in srgb,var(--paper) 90%,#7d9eaa),color-mix(in srgb,var(--paper) 84%,#be9e74));border:1px solid var(--line)}
+.weather-brief>div{display:grid;gap:2px}.weather-brief strong{font-size:1.24rem;line-height:1.2;letter-spacing:-.04em}.weather-brief small{font-size:.75rem;color:var(--muted)}
+.weather-action{border:1px solid var(--line);border-radius:50%;width:44px;height:44px;display:grid;place-items:center;color:var(--accent);background:var(--paper);flex:none}
+.occasion-pills{display:flex;gap:6px;overflow:auto;scrollbar-width:none}
+.occasion-pill{background:var(--paper);color:var(--muted);border:1px solid var(--line);border-radius:999px;white-space:nowrap;padding:7px 12px;font-size:.83rem;font-weight:650;min-height:43px}
+.occasion-pill[aria-pressed=true]{color:white;background:linear-gradient(130deg,#424461,#7a536b);border-color:transparent;box-shadow:0 4px 8px #54385824}
+.daily-context .style-controls{margin:0}.daily-context .style-controls label{min-height:46px}
+.closet-shortcuts{display:flex;gap:10px;padding:0 0 10px}
+.quiet-choice{border:0;border-radius:999px;background:var(--tint);color:var(--accent);font-size:.76rem;font-weight:650;padding:7px 12px;min-height:40px}.quiet-choice.active{background:var(--accent);color:var(--paper)}
+.anchor-chip{display:flex;align-items:center;gap:6px;padding:9px 11px;margin:10px 0;background:var(--tint);border-radius:14px;font-size:.8rem;flex-wrap:wrap}.anchor-chip .btn{margin-left:auto;min-height:40px}
+.backup-focus{border:1px solid color-mix(in srgb,var(--line) 75%,#8daba1);background:linear-gradient(145deg,var(--paper),color-mix(in srgb,var(--paper) 89%,#86b6a4));padding:22px}
+.backup-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.backup-stats>strong{background:var(--paper);border:1px solid var(--line);border-radius:17px;padding:12px;font-size:1.85rem;line-height:1.1;letter-spacing:-.05em;color:var(--ink)}.backup-stats small{display:block;font-size:.73rem;letter-spacing:0;font-weight:500;color:var(--muted);margin-top:4px}
+.advanced-settings summary{font-weight:680;cursor:pointer;color:var(--ink);min-height:38px;display:list-item;padding:8px 0}.backup-focus .advanced-settings{border-top:1px solid var(--line);padding-top:6px;margin-top:14px}.advanced-settings p{font-size:.83rem}.version-footer{text-align:center;color:var(--muted);font-size:.8rem;padding:12px 0 8px}.version-footer .btn{margin-top:10px}
+.items-grid .item-card .art,.rediscover-card .art{background:radial-gradient(ellipse at 40% 10%,#fffdf8,color-mix(in srgb,#e4dedc 94%,var(--garment-color)))}
+.items-grid .item-card{box-shadow:none}.items-grid .item-card .item-meta{min-height:55px}.rediscover-card .item-meta small{color:var(--accent)}
+@media(max-width:780px){
+ .topbar{border-bottom-color:transparent}.home-heading{margin-bottom:13px}.home-heading h1{font-size:clamp(2.05rem,9vw,2.9rem);line-height:1.05}
+ .stylist-hero{background:radial-gradient(ellipse at 92% 0%,#be8985a0,transparent 58%),linear-gradient(150deg,#212b42,#45384e 72%,#815a63);padding:8px;border-radius:25px}
+ .stylist-hero .home-look{aspect-ratio:1.28;border-radius:19px}.stylist-copy{padding:1px 7px 8px}
+ .weather-brief{padding:9px 12px}.weather-brief .eyebrow{font-size:.62rem}.weather-brief strong{font-size:1.1rem}
+ .daily-context{margin:10px 0}.occasion-pill{min-height:44px;padding:8px 13px;font-size:.77rem}
+ .catalogue-head{margin-bottom:12px}.catalogue-head h1{letter-spacing:-.055em}.categories{margin-bottom:4px}.categories .chip{min-height:44px}
+ .items-grid.compact-grid{gap:8px}.items-grid.compact-grid .item-card{border-radius:13px}.items-grid.compact-grid .item-card .item-meta{padding:7px 6px 9px}.items-grid.compact-grid .item-meta strong{font-size:.75rem}
+ .backup-focus{padding:17px 14px}.backup-focus .button-row .btn{flex:1;min-width:120px;font-size:.8rem}.backup-focus .backup-toggle{margin:10px 0}.backup-stats>strong{font-size:1.7rem}
+}
+.style-controls.streamlined-style{display:block;margin:7px 0 0}.style-controls.streamlined-style label{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;min-height:45px}.style-controls.streamlined-style select{width:auto;min-width:125px;max-width:65%;text-align:right;font-size:.88rem;padding:0;min-height:29px}

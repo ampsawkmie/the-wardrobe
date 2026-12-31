@@ -1,7 +1,7 @@
 "use strict";
 // Static app shell only. GitHub API responses and user wardrobe data are never cached.
-const VERSION="wardrobe-app-0.6.0";
-const FILES=["./","./index.html","./style.css","./core.js","./app.js","./intake.js","./outfits.js","./backup-core.js","./backup-ui.js","./device-key.js","./sync-core.js","./sync-ui.js","./manifest.webmanifest","./assets/icon.svg","./assets/icon-180.png","./assets/icon-192.png","./assets/icon-512.png","./assets/garments.png","./assets/denim.png","./assets/vest.png","./assets/outerwear.png"];
+const VERSION="wardrobe-app-0.7.0";
+const FILES=["./","./index.html","./style.css","./core.js","./app.js","./intake.js","./outfits.js","./weather.js","./backup-core.js","./backup-ui.js","./device-key.js","./sync-core.js","./sync-ui.js","./manifest.webmanifest","./assets/icon.svg","./assets/icon-180.png","./assets/icon-192.png","./assets/icon-512.png","./assets/garments.png","./assets/denim.png","./assets/vest.png","./assets/outerwear.png"];
 const ASSET_HASHES={"assets/garments.png":"35739da9affac9d1e8ce9508995f31c7c1c89c438c355904b1d655d3aba05672","assets/denim.png":"421941134195a6b583a450f685e573ddce2adf6b36437de04b448917efcfb76a","assets/vest.png":"7657af2c88294066c02281e6057ec3476dff8f9f11b062ec68b82be36f01fdc2","assets/outerwear.png":"9d4c6325e8c8624cd8844c521aba572bf53dfd53c3fe0d95e17f894acb9616ee"};
 async function verifiedAsset(response,hash){if(!response||!response.ok||typeof crypto==="undefined"||!crypto.subtle)return false;try{const digest=await crypto.subtle.digest("SHA-256",await response.clone().arrayBuffer());const value=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,"0")).join("");return value===hash;}catch{return false;}}
 const allowed=new Set(FILES.map(p=>new URL(p,self.registration.scope).href));

@@ -1,0 +1,153 @@
+name: Wardrobe automatic release
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17,47 * * * *'
+
+concurrency:
+  group: wardrobe-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout app code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Verify signed release and stage code only
+        id: release
+        shell: bash
+        run: |
+          python3 - <<'PYTHON'
+          import base64, hashlib, json, os, pathlib, re, subprocess, tempfile, urllib.request, zipfile, io
+          BASE = "https://wardrobe-code-releases-as-26.ynxz77gt2v.chatgpt.site/releases/wardrobe/"
+          REPO = "ampsawkmie/the-wardrobe"
+          PUB = """
+          -----BEGIN PUBLIC KEY-----
+          MCowBQYDK2VwAyEAHBAQEMG39JpJhvnAVPDi78DNz58WQZBVjcHg5V10xpo=
+          -----END PUBLIC KEY-----
+          """.strip() + "\n"
+          def fetch(path, maximum):
+              url = BASE + path
+              req = urllib.request.Request(url, headers={"User-Agent":"Wardrobe-signed-release/1"})
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  if r.url != url: raise RuntimeError("Unexpected release redirect")
+                  data = r.read(maximum+1)
+                  if len(data)>maximum: raise RuntimeError("Release file exceeds size limit")
+                  return data
+          def version(v):
+              if not isinstance(v,str) or not re.fullmatch(r"(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})",v): raise RuntimeError("Invalid release version")
+              return tuple(map(int,v.split(".")))
+          def legal(path):
+              return path=="README.md" or re.fullmatch(r"[a-z][a-z0-9-]{0,63}\.(?:js|css|html|webmanifest)",path) or re.fullmatch(r"assets/[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}\.(?:png|svg|jpg|jpeg|webp|gif|ico|woff2)",path)
+          if os.environ.get("GITHUB_REPOSITORY",REPO)!=REPO: raise RuntimeError("Wrong repository")
+          manifest=fetch("manifest.json",200000)
+          sig=base64.b64decode(fetch("manifest.sig",256).strip(),validate=True)
+          if len(sig)!=64: raise RuntimeError("Invalid signature format")
+          with tempfile.TemporaryDirectory() as t:
+              t=pathlib.Path(t)
+              (t/"public.pem").write_text(PUB)
+              (t/"manifest").write_bytes(manifest)
+              (t/"signature").write_bytes(sig)
+              subprocess.run(["openssl","pkeyutl","-verify","-rawin","-pubin","-inkey",str(t/"public.pem"),"-in",str(t/"manifest"),"-sigfile",str(t/"signature")],check=True)
+          m=json.loads(manifest)
+          if m.get("format")!="wardrobe-signed-release-v1" or m.get("repository")!=REPO: raise RuntimeError("Invalid target")
+          v=m["version"]; new_version=version(v)
+          marker=pathlib.Path(".wardrobe-release-version")
+          if marker.exists(): installed=marker.read_text().strip()
+          else:
+              current=pathlib.Path("sw.js")
+              match=re.search(r'wardrobe-app-(\d+\.\d+\.\d+)',current.read_text()) if current.exists() else None
+              installed=match.group(1) if match else "0.0.0"
+          current=pathlib.Path("sw.js")
+          match=re.search(r'wardrobe-app-(\d+\.\d+\.\d+)',current.read_text()) if current.exists() else None
+          if match and version(match.group(1))>version(installed): installed=match.group(1)
+          if new_version<version(installed): raise RuntimeError("Refusing release downgrade")
+          files=m.get("files")
+          required={"index.html","app.js","core.js","style.css","sw.js","manifest.webmanifest","backup-core.js","backup-ui.js","device-key.js","intake.js","outfits.js","sync-core.js","sync-ui.js","weather.js","studio-core.js","studio.js","README.md"}
+          if not isinstance(files,dict) or not required.issubset(files) or len(files)>160: raise RuntimeError("Missing or unexpected release files")
+          total=0
+          for path,meta in files.items():
+              if not legal(path) or not isinstance(meta,dict) or type(meta.get("size")) is not int or not 0<=meta["size"]<=12_000_000 or not re.fullmatch(r"[0-9a-f]{64}",meta.get("sha256","")): raise RuntimeError("Invalid file metadata")
+              total+=meta["size"]
+          if total>50_000_000: raise RuntimeError("Release exceeds total size limit")
+          manual=os.environ.get("GITHUB_EVENT_NAME","workflow_dispatch")=="workflow_dispatch"
+          needed = new_version>version(installed) or manual
+          output=os.environ.get("GITHUB_OUTPUT")
+          if output:
+              with open(output,"a") as f:f.write(f"needed={'true' if needed else 'false'}\nversion={v}\n")
+          if not needed:
+              print("Already deployed",installed)
+              raise SystemExit(0)
+          tmp=pathlib.Path(os.environ.get("RUNNER_TEMP","/tmp"))
+          stage=tmp/"wardrobe-release-stage"
+          if stage.exists(): raise RuntimeError("Staging directory already exists; refusing overwrite")
+          stage.mkdir()
+          bundle=fetch("release.zip",50_000_000)
+          with zipfile.ZipFile(io.BytesIO(bundle)) as z:
+              all_names=z.namelist()
+              if len(all_names)!=len(set(all_names)) or set(all_names)!=set(files): raise RuntimeError("Bundle member list differs from signed manifest")
+              for path,meta in sorted(files.items()):
+                  entry=z.getinfo(path)
+                  if entry.file_size!=meta["size"] or entry.is_dir(): raise RuntimeError("Unexpected archive member: "+path)
+                  data=z.read(path)
+                  if len(data)!=meta["size"] or hashlib.sha256(data).hexdigest()!=meta["sha256"]: raise RuntimeError("Integrity failed: "+path)
+                  dest=stage/path;dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(data)
+          if f'wardrobe-app-{v}' not in (stage/"sw.js").read_text(): raise RuntimeError("App release version does not match")
+          (stage/".nojekyll").write_text("")
+          (tmp/"wardrobe-published-files.json").write_text(json.dumps(sorted(files)))
+          (tmp/"wardrobe-published-version").write_text(v+"\n")
+          print("Verified signed release",v,"with",len(files),"code-only files")
+          PYTHON
+      - name: Confirm branch has not changed
+        if: steps.release.outputs.needed == 'true'
+        run: |
+          git fetch origin main
+          test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" || { echo "Repository changed; rerun on latest main"; exit 1; }
+      - name: Configure Pages
+        if: steps.release.outputs.needed == 'true'
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+      - name: Upload verified app
+        if: steps.release.outputs.needed == 'true'
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+        with:
+          path: ${{ runner.temp }}/wardrobe-release-stage
+      - name: Deploy to existing GitHub Pages URL
+        if: steps.release.outputs.needed == 'true'
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+      - name: Record published version in public code repository
+        if: steps.release.outputs.needed == 'true'
+        shell: bash
+        run: |
+          python3 - <<'PYTHON'
+          import json, os, pathlib, shutil, subprocess
+          tmp=pathlib.Path(os.environ['RUNNER_TEMP'])
+          stage=tmp/'wardrobe-release-stage'
+          paths=json.loads((tmp/'wardrobe-published-files.json').read_text())
+          for name in paths:
+              dest=pathlib.Path(name)
+              dest.parent.mkdir(exist_ok=True,parents=True)
+              shutil.copyfile(stage/name,dest)
+          pathlib.Path('.nojekyll').touch()
+          shutil.copyfile(tmp/'wardrobe-published-version','.wardrobe-release-version')
+          subprocess.run(['git','add','--',*paths,'.nojekyll','.wardrobe-release-version'],check=True)
+          PYTHON
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish Wardrobe $(cat .wardrobe-release-version)"
+            git push origin HEAD:main
+          fi

@@ -62,3 +62,9 @@ Laundry is a temporary availability flag (not deletion). It excludes pieces from
 - Generate five upcoming weekday looks for college. Existing plans are preserved; the rotation reduces repeated pieces where possible. Pin one or all unplanned days. Future plans use the chosen layer preference and can be adjusted to the live weather on the day.
 - “Not my style” gently de-prioritises similar combinations and strongly avoids a disliked exact outfit when alternatives exist. The preference is undoable and can be cleared without changing clothes, favourites, or wear history.
 - Plans and bounded stylist feedback are backward-compatible optional schema-1 fields and included in private backups. Older catalogues migrate without altering clothing, photos, saved outfits or remembered credentials.
+
+## 0.9.1 — Safe app updates
+- More → Check for updates reads the live version rather than trusting the old offline shell. If a new release finishes downloading, the app offers Apply update and reopen. A ready-update banner also appears.
+- The app checks on launch or return online, and can reopen a saved, idle screen without user interaction. It will not reopen during an edit, backup, or local revision mismatch. The controller must confirm the new version before reopening.
+- Cached shell assets are verified against the release's expected SHA-256 hashes before the new service worker activates. Incomplete or mismatched releases leave the previous shell active. Local wardrobe data, photos, plans and private backup credentials are never cleared.
+- GitHub's signed release workflow still controls when a new version is published; the app updater applies published releases only.

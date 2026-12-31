@@ -440,3 +440,33 @@ body{background:radial-gradient(ellipse at 95% -5%,color-mix(in srgb,var(--tint)
 .insight-tile .art img{padding:3px}.insight-tile>span{padding:7px 8px 9px}.insight-tile strong,.insight-tile small{display:block;line-height:1.23}.insight-tile strong{font-size:.81rem}.insight-tile small{font-size:.69rem;color:var(--muted);margin-top:3px}
 .purchase-result{padding:12px 14px;background:var(--tint);border:1px solid var(--line);border-radius:14px;margin-top:16px}.purchase-result strong{font-size:1.08rem}.purchase-result p{font-size:.83rem;color:var(--muted);margin-top:4px}
 @media(max-width:390px){.mix-arrow{width:40px;height:44px}.mixer-board{padding:7px;gap:7px}.mix-name strong{font-size:.72rem}.insight-choice{margin-left:0}.closet-shortcuts{gap:5px}.quiet-choice{padding:7px 9px}.gallery-stage{height:48dvh}}
+
+/* Phase 9 — quiet anticipation and wardrobe-specific feedback. */
+.feedback-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:3px 4px;margin-top:3px}
+.feedback-row .text-link{min-height:44px;padding:8px 4px;font-size:.79rem;font-weight:680}
+.feedback-row small{margin-left:auto;color:var(--muted);font-size:.67rem}
+.plan-strip{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:7px 0 11px}
+.plan-entry{border:1px solid var(--line);border-radius:17px;text-align:left;padding:11px 12px;color:var(--ink);background:linear-gradient(145deg,color-mix(in srgb,var(--paper) 86%,#bf9b89),var(--paper));display:grid;gap:4px;min-height:100px;align-content:center;min-width:0}
+.plan-entry.plan-week{background:linear-gradient(145deg,color-mix(in srgb,var(--paper) 84%,#a4b6b9),var(--paper))}
+.plan-kicker{font-size:.66rem;text-transform:uppercase;color:var(--accent);font-weight:740;letter-spacing:.09em}
+.plan-entry strong{font-size:1.02rem;line-height:1.22;letter-spacing:-.025em}
+.plan-entry small{font-size:.73rem;color:var(--muted);line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.today-plan-return{width:100%;text-align:center;margin-bottom:8px}
+.plan-candidates{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.plan-subhead{font:700 1rem var(--sans);margin-top:16px}
+.plan-card,.pinned-plan,.week-card{background:var(--paper);border:1px solid var(--line);border-radius:17px;padding:8px;min-width:0;overflow:hidden}
+.plan-card .plan-look,.week-card .plan-look,.pinned-plan .plan-look{border-radius:12px;aspect-ratio:1.2;margin-bottom:8px}
+.plan-card>strong,.pinned-plan>strong,.week-name{display:block;font-size:.81rem;line-height:1.24;overflow-wrap:anywhere}
+.plan-card .btn{min-height:44px;font-size:.76rem;padding:8px 5px}
+.pinned-plan{background:var(--tint);padding:10px;margin-top:10px}
+.pinned-plan .eyebrow{display:block;margin:2px 0 7px}
+.pinned-plan .plan-look{aspect-ratio:1.45}
+.pinned-plan .text-link{min-height:44px}
+.week-plans{display:grid;gap:12px;margin-top:14px}
+.week-card{padding:10px}
+.week-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 9px}
+.week-card-head strong{font-size:.96rem}
+.plan-chip{background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:4px 9px;color:var(--muted);font-size:.7rem;font-weight:650}
+.plan-chip.pinned{background:var(--tint);color:var(--accent)}
+.week-card .plan-look{aspect-ratio:1.55}.week-card .btn{margin-top:7px;min-height:44px}.week-card .text-link{margin-top:5px;min-height:44px}
+@media(max-width:390px){.plan-entry{padding:10px 9px;min-height:94px}.plan-entry strong{font-size:.94rem}.plan-entry small{font-size:.68rem}.feedback-row small{font-size:.64rem}.plan-card .plan-look{aspect-ratio:1.08}.plan-card .look-part-label{font-size:.51rem}}

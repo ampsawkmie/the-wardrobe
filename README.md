@@ -56,3 +56,9 @@ Laundry is a temporary availability flag (not deletion). It excludes pieces from
 - Photo-first gallery with consistent neutral frames and larger previews. The fit/fill control changes presentation only; original photos, identifiers and backups are unchanged.
 - The considered closet: distinguish pieces actually logged within 30 days, older logged wears and missing wear logs. Versatility is an estimate based on combinations and saved outfits, never a claim of actual wear frequency. Before-you-buy checks actual recorded clothes by category, colour and pattern.
 - No new cloud service or data-entry requirements. The existing verified private backup and catalogue storage remain unchanged.
+
+## 0.9.0 — Your week, styled
+- Pin tomorrow’s outfit from suitable suggestions, the fitting room, or an existing saved look. A valid plan appears first on its date; unavailable garments prompt review instead of silently changing the plan. Pinning does not mark garments worn.
+- Generate five upcoming weekday looks for college. Existing plans are preserved; the rotation reduces repeated pieces where possible. Pin one or all unplanned days. Future plans use the chosen layer preference and can be adjusted to the live weather on the day.
+- “Not my style” gently de-prioritises similar combinations and strongly avoids a disliked exact outfit when alternatives exist. The preference is undoable and can be cleared without changing clothes, favourites, or wear history.
+- Plans and bounded stylist feedback are backward-compatible optional schema-1 fields and included in private backups. Older catalogues migrate without altering clothing, photos, saved outfits or remembered credentials.

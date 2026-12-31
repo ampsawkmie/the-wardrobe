@@ -50,3 +50,9 @@ Laundry is a temporary availability flag (not deletion). It excludes pieces from
 - Weather-aware layers use a fixed Shillong city forecast from Open-Meteo (no GPS, no wardrobe information or credentials sent). Turn weather off in Settings; a manual layer choice always takes precedence. Offline or stale weather never masquerades as a current forecast.
 - Tap an overlooked piece to curate outfits around it; quick College, Going out, Casual and other occasion choices, compact photo-led closet, least-worn and favourite filters.
 - Updates preserve the existing IndexedDB catalogue, photos and private backup connection. Do not delete the app or clear Safari data. Open online and reopen after the shell update; More displays the release number.
+
+## 0.8.0 — The Fitting Room
+- Mix a daily suggestion or saved outfit one slot at a time, with swipe and accessible previous/next controls. Colour, occasion and available wardrobe pieces inform the order. Other slots never change during a swap. Save a new look, mark it worn, or open the existing editor to name and fine-tune it.
+- Photo-first gallery with consistent neutral frames and larger previews. The fit/fill control changes presentation only; original photos, identifiers and backups are unchanged.
+- The considered closet: distinguish pieces actually logged within 30 days, older logged wears and missing wear logs. Versatility is an estimate based on combinations and saved outfits, never a claim of actual wear frequency. Before-you-buy checks actual recorded clothes by category, colour and pattern.
+- No new cloud service or data-entry requirements. The existing verified private backup and catalogue storage remain unchanged.

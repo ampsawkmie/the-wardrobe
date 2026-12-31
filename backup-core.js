@@ -1,0 +1,47 @@
+(function(root,factory){const api=factory(typeof module!=="undefined"&&module.exports?require("./core.js"):root.Wardrobe,typeof module!=="undefined"&&module.exports?require("node:crypto").webcrypto:root.crypto);if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.WardrobeBackup=api;})(globalThis,function(C,crypto){"use strict";
+const FORMAT="the-wardrobe-github-backup",ROOT="wardrobe",MANIFEST=ROOT+"/manifest.json",SHA=/^[0-9a-f]{64}$/,GIT=/^[0-9a-f]{40}$/,MAX=600000,MAX_RECORDS=3000;
+const encoder=new TextEncoder(),decoder=new TextDecoder("utf-8",{fatal:true});
+const bytes=s=>encoder.encode(s);
+async function digest(s){return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes(s))),v=>v.toString(16).padStart(2,"0")).join("");}
+function b64decode(value){const bin=atob(value.replace(/\s/g,""));return decoder.decode(Uint8Array.from(bin,c=>c.charCodeAt(0)));}
+const pathFor=(kind,id)=>ROOT+"/"+kind+"/"+id+".txt";
+function validateRepo(v,input){if(!v||v.private!==true||v.visibility!=="private"||v.has_pages!==false||v.archived===true||String(v.full_name).toLowerCase()!==input.toLowerCase())throw Error("Use a dedicated PRIVATE repository with GitHub Pages disabled.");if(!v.default_branch||v.permissions?.push===false)throw Error("Repository needs an initial README and Contents read/write permission.");return v.default_branch;}
+async function pack(raw,now=new Date().toISOString()){
+ const s=C.state(raw),files=new Map();let photoCount=0;
+ async function piece(i){if(!i.photo)return i;photoCount++;const hash=await digest(i.photo);files.set(pathFor("photos",hash),i.photo);return {...i,photo:hash};}
+ const items=await Promise.all(s.items.map(piece)),trash=await Promise.all(s.trash.map(piece));
+ const meta=JSON.stringify({...s,items,trash,revision:0}),chunks=[];let partial="";
+ // Split by Unicode code points, ensuring each content file is under 600 KB.
+ for(const c of meta){partial+=c;if(partial.length>=140000){const h=await digest(partial);files.set(pathFor("chunks",h),partial);chunks.push(h);partial="";}}
+ if(partial){const h=await digest(partial);files.set(pathFor("chunks",h),partial);chunks.push(h);}
+ const manifest={format:FORMAT,schema:1,createdAt:now,checksum:await digest(meta),chunks,photos:[...files.keys()].filter(k=>k.startsWith(ROOT+"/photos/")).map(k=>k.split("/").pop().slice(0,-4)),counts:{items:items.length,trash:trash.length,outfits:s.outfits.length,photos:photoCount}};
+ files.set(MANIFEST,JSON.stringify(manifest));return {manifest,files};
+}
+function validateManifest(m){if(!m||m.format!==FORMAT||m.schema!==1||!SHA.test(m.checksum)||!Array.isArray(m.chunks)||m.chunks.length<1||m.chunks.length>100||!m.chunks.every(x=>SHA.test(x))||!Array.isArray(m.photos)||m.photos.length>MAX_RECORDS||!m.photos.every(x=>SHA.test(x))||new Set(m.photos).size!==m.photos.length||!m.counts||!["items","trash","outfits","photos"].every(k=>Number.isInteger(m.counts[k])&&m.counts[k]>=0)||m.counts.items+m.counts.trash>MAX_RECORDS||m.counts.outfits>2000||m.counts.photos>MAX_RECORDS||!Number.isFinite(Date.parse(m.createdAt)))throw Error("Invalid Wardrobe backup manifest.");return m;}
+async function unpack(raw,load){const m=validateManifest(raw);async function checked(kind,h){const v=await load(pathFor(kind,h));if(typeof v!=="string"||bytes(v).length>MAX||await digest(v)!==h)throw Error("Backup part failed its integrity check. Local data was not changed.");return v;}
+ const parts=[];for(const h of m.chunks)parts.push(await checked("chunks",h));const meta=parts.join("");if(await digest(meta)!==m.checksum)throw Error("Backup catalogue checksum failed.");
+ const r=JSON.parse(meta);if(!Array.isArray(r.items)||!Array.isArray(r.trash)||r.items.length+r.trash.length>MAX_RECORDS)throw Error("Invalid backup records.");const allowed=new Set(m.photos),loaded=new Map();
+ async function restore(i){if(!i.photo)return i;if(!allowed.has(i.photo))throw Error("Missing photo reference.");if(!loaded.has(i.photo)){const value=await checked("photos",i.photo);if(!C.photoValue(value))throw Error("Invalid backup photo.");loaded.set(i.photo,value);}return {...i,photo:loaded.get(i.photo)};}
+ for(const key of ["items","trash"]){const list=[];for(const i of r[key])list.push(await restore(i));r[key]=list;}
+ const s=C.state(r);if(s.items.length!==m.counts.items||s.trash.length!==m.counts.trash||s.outfits.length!==m.counts.outfits||[...s.items,...s.trash].filter(i=>i.photo).length!==m.counts.photos||loaded.size!==allowed.size)throw Error("Backup counts do not match.");return s;
+}
+function github({repository,token,fetcher=fetch}){if(!/^[A-Za-z0-9-]+\/the-wardrobe-data$/i.test(repository)||!token||token.length>500)throw Error("Enter owner/the-wardrobe-data and a repository-scoped token.");const base="https://api.github.com/repos/"+repository;let branch;
+ async function req(path,method="GET",data,optional=false){const r=await fetcher(base+path,{method,cache:"no-store",redirect:"error",headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+token,"X-GitHub-Api-Version":"2022-11-28",...(data?{"Content-Type":"application/json"}:{})},...(data?{body:JSON.stringify(data)}:{})});if(optional&&r.status===404)return null;if(!r.ok){if(r.status===401)throw Error("GitHub token expired or invalid. Reconnect.");if(r.status===403||r.status===429)throw Error("GitHub permission or request limit prevented backup. Check the token and retry.");if(r.status===409||r.status===422)throw Error("GitHub rejected the update. Review the latest backup before retrying.");if(r.status===404)throw Error("Repository or backup part unavailable. Check permissions and initial README.");throw Error("GitHub request failed ("+r.status+").");}return r.json();}
+ async function verify(){branch=validateRepo(await req(""),repository);return branch;}
+ async function head(){const ref=await req("/git/ref/heads/"+encodeURIComponent(branch));const commit=ref?.object?.sha;if(!GIT.test(commit))throw Error("Initialize the private repository with a README.");const c=await req("/git/commits/"+commit);if(!GIT.test(c.tree?.sha))throw Error("Invalid GitHub tree.");return {commit,tree:c.tree.sha};}
+ async function file(path,commit,optional=false){const f=await req("/contents/"+path.split("/").map(encodeURIComponent).join("/")+"?ref="+encodeURIComponent(commit),"GET",undefined,optional);if(!f)return null;if(f.type!=="file"||f.encoding!=="base64"||!GIT.test(f.sha)||typeof f.content!=="string")throw Error("Unsupported backup file.");return {text:b64decode(f.content),sha:f.sha};}
+ async function current(){await verify();const h=await head();const f=await file(MANIFEST,h.commit,true);return {...h,sha:f?.sha||null,manifest:f?validateManifest(JSON.parse(f.text)):null};}
+ async function recover(remote){if(!remote?.manifest||!GIT.test(remote.commit))throw Error("No backup exists.");await verify();return unpack(remote.manifest,async path=>(await file(path,remote.commit)).text);}
+ async function save(raw,expected,onProgress=()=>{}){let r=await current();if(r.sha!==expected)throw Error("A different remote backup exists. Review and restore it before writing.");const p=await pack(raw);if(r.manifest?.checksum===p.manifest.checksum){await recover(r);return {remote:r,identical:true};}
+ const listing=await req("/git/trees/"+r.tree+"?recursive=1");if(listing.truncated)throw Error("Repository is too large. Use a dedicated private backup repository.");const existing=new Set((listing.tree||[]).filter(v=>v.type==="blob").map(v=>v.path));
+ const pending=[...p.files].filter(([path])=>path===MANIFEST||!existing.has(path));let tree=r.tree,n=0,bat=[],size=0;
+ async function flush(){if(!bat.length)return;const response=await req("/git/trees","POST",{base_tree:tree,tree:bat});if(!GIT.test(response.sha))throw Error("GitHub returned an invalid tree.");tree=response.sha;bat=[];size=0;onProgress(++n);}
+ // Unreferenced trees don't publish a partial backup. The final branch update is non-force.
+ for(const [path,content] of pending){const count=bytes(content).length;if(size+count>1800000)await flush();bat.push({path,mode:"100644",type:"blob",content});size+=count;}await flush();
+ const obsolete=[...existing].filter(path=>/^wardrobe\/(?:photos|chunks)\/[0-9a-f]{64}\.txt$/.test(path)&&!p.files.has(path));for(let i=0;i<obsolete.length;i+=300){const response=await req("/git/trees","POST",{base_tree:tree,tree:obsolete.slice(i,i+300).map(path=>({path,mode:"100644",type:"blob",sha:null}))});if(!GIT.test(response.sha))throw Error("GitHub returned an invalid cleanup tree.");tree=response.sha;}
+ await verify();const before=await head();if(before.commit!==r.commit)throw Error("Repository changed during backup. No new backup was published.");const commit=await req("/git/commits","POST",{message:"Wardrobe backup",tree,parents:[r.commit]});if(!GIT.test(commit.sha))throw Error("Invalid GitHub commit.");await req("/git/refs/heads/"+encodeURIComponent(branch),"PATCH",{sha:commit.sha,force:false});const after=await current();if(after.commit!==commit.sha||after.manifest?.checksum!==p.manifest.checksum)throw Error("Backup was not confirmed as the latest snapshot. Review remote.");const verified=await recover(after);const q=await pack(verified);if(q.manifest.checksum!==p.manifest.checksum)throw Error("Remote recovery verification failed.");return {remote:after,identical:false};
+ }
+ return {current,recover,save};
+}
+return {pack,unpack,validateManifest,validateRepo,github,digest,MANIFEST,pathFor};
+});

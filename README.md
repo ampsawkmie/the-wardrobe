@@ -1,1 +1,36 @@
-# the-wardrobe
+# The Wardrobe · Phase 1
+A private, local-first wardrobe preview. No accounts or personal wardrobe records are included in source. Sample garments are illustrative and never saved in the private catalogue. The generated garment contact sheet is tinted at render time with SVG colour matrices; these are representative templates, not photos of actual garments. Real uploaded files are read locally, reduced to JPEG with metadata stripped and stored in IndexedDB. The preview does not remove backgrounds automatically.
+
+## Use
+Quick Add lets you set a garment type and select several colours, generating one record per selected colour. Add a real photo for a distinctive garment; photos and editing are single-item. Optional fields include pattern, occasion and location. The sample look is a design illustration. Favourites and optional wear logging are local. Search and filters work across category, colour, occasion, favourite status and last-worn sorting. Recently removed items can be recovered.
+
+## Data
+IndexedDB stores real records only. Export wardrobe creates a complete JSON file, including photo data; import previews and merges only unseen IDs. It is not yet an automatic cloud backup. Do not bulk-catalogue irreplaceable photographs in the preview until recovery is tested. GitHub Pages deployment and private automatic backup remain planned phases. The app preview and later GitHub site are separate browser origins; export/import will migrate data.
+
+## Deploy
+Static files live in dist/. No build dependency.
+
+## Phase 2 · 0.2.0
+Quick Add now includes Paste list and Batch photos. A plain list accepts category-colour groups, one garment per line, and quantities; all parsed suggestions are reviewed before saving. Possible already-owned matches are deselected for review, not deleted. Unknown types and colours remain explicitly unclassified. Up to 20 real photos can be prepared at once and reviewed with editable category, colour, pattern, name, location and occasion. The 4:5 photo framing tool adjusts zoom and positioning locally; it does not replace patterned garments with AI images or remove backgrounds. A bulk edit applies shared details only to selected rows. All final records retain stable IDs and existing Phase 1 catalogue and backup state.
+
+## Phase 3 · 0.3.0
+Outfits tab provides deterministic suggestions from available pieces, ranked by colour, pattern, occasion and optional wear recency. Shoes and layers are optional; no missing items are invented. Build or edit a flat-lay combination, save named looks, favourite and mark an outfit worn; the latter updates its included garments. Saved outfits reference garment IDs and remain recoverable if an item is temporarily removed. The previous schema 1 backup stays compatible: outfits are an optional collection, empty in older files. More → Import backup or list accepts a separate prepared-intake JSON (schema 1, format the-wardrobe-intake) with review, duplicate safeguards and stable identifiers. New denim template and additional colour shades. Personal import files are not included in site source.
+
+## 0.3.1
+Added sleeveless, puffer, and contrast-collar jacket templates. Prepared photo imports can explicitly attach a photo to an existing matching item that does not yet have a photograph. The review keeps likely duplicates unselected; the confirmed photo-only update preserves IDs, reading/wear history, metadata, and outfit references. Reimporting the same photo skips it. All user photographs and garment lists stay outside hosted source.
+
+## 0.3.2
+Boots and lace-up shoes are first-class footwear categories, available to filter and use in outfits. Photo imports preserve the supplied images. New footwear categories without a photo show an honest add-photo placeholder.
+
+## Phase 4 · 0.4.0
+The static shell and garment assets are cached by a scoped service worker; the catalogue, photos and saved outfits remain in IndexedDB. Once online installation succeeds, the app works without a network connection, including local edits. Browser or OS storage may still be deleted. The manifest includes iPhone and PWA icons.
+
+### Private backup
+1. Create a dedicated **private** GitHub repository named `the-wardrobe-data`, initialize it with a README, keep Pages disabled, and keep the repository private.
+2. Create a fine-grained personal access token scoped ONLY to that private repository with Contents read/write. Enter it directly in More → Connect GitHub. Never commit, email, paste into chat, or otherwise share your token.
+3. Connect & check, then Back up now. The app verifies privacy before writing, separates photos into content-addressed bounded files, preserves the catalogue, outfits and removed pieces, and atomically adds a non-forced Git commit. It retrieves and validates the committed data before showing Verified. Changes are subsequently backed up automatically while connected and online. The token is held in memory only; after a full close/reload reconnect. Offline edits stay local until a connected backup succeeds.
+4. A changed remote snapshot blocks ordinary writes. Review remote verifies the contents and shows counts. Restore verified backup first saves the previous local state in a separate IndexedDB recovery record. It then restores photos, outfit IDs, wear history, favourites and deleted pieces. The local rollback can be reviewed from Recovery & portability. Git history retains earlier snapshots; keep the data repository private.
+5. On a fresh installation connect to the same private repository and Review remote → Restore verified backup. Confirm counts before deleting the old installation. Do not use a public repository for personal data. Optional manual export remains available.
+
+### GitHub Pages
+The deployable public CODE ONLY distribution is the contents of dist/, plus .nojekyll at repository root. Do not upload your personal JSON backups or photos to it. On GitHub create a separate public repository `the-wardrobe`. Upload the extracted site files (index.html at root and assets folder intact). In Settings → Pages, select Deploy from a branch, main, /(root), Save. Open the announced Pages URL in Safari, then Share → Add to Home Screen. Before migrating from the private preview to a new URL, verify the private backup in the old app; restore in the new app and compare counts. Do not clear old data until that recovery is verified. No ChatGPT authentication is required by this build.

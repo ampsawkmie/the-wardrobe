@@ -1,7 +1,7 @@
 "use strict";
 // Static app shell only. GitHub API responses and user wardrobe data are never cached.
-const VERSION="wardrobe-app-0.4.0-r2";
-const FILES=["./","./index.html","./style.css","./core.js","./app.js","./intake.js","./outfits.js","./backup-core.js","./backup-ui.js","./manifest.webmanifest","./assets/icon.svg","./assets/icon-180.png","./assets/icon-192.png","./assets/icon-512.png","./assets/garments.png","./assets/denim.png","./assets/vest.png","./assets/outerwear.png"];
+const VERSION="wardrobe-app-0.4.1";
+const FILES=["./","./index.html","./style.css","./core.js","./app.js","./intake.js","./outfits.js","./backup-core.js","./backup-ui.js","./device-key.js","./manifest.webmanifest","./assets/icon.svg","./assets/icon-180.png","./assets/icon-192.png","./assets/icon-512.png","./assets/garments.png","./assets/denim.png","./assets/vest.png","./assets/outerwear.png"];
 const allowed=new Set(FILES.map(p=>new URL(p,self.registration.scope).href));
 self.addEventListener("install",e=>{e.waitUntil((async()=>{const cache=await caches.open(VERSION);try{for(const p of FILES){const url=new URL(p,self.registration.scope);const response=await fetch(new Request(url,{cache:"reload",credentials:"same-origin",redirect:"error"}));if(!response.ok)throw Error("App shell caching failed");if((p==="./"||p.endsWith(".html"))&&!(response.headers.get("content-type")||"").includes("text/html"))throw Error("Invalid app shell");await cache.put(url,response);}}catch(err){await caches.delete(VERSION);throw err;}})());});
 self.addEventListener("activate",e=>{e.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith("wardrobe-app-")&&key!==VERSION)await caches.delete(key);await self.clients.claim();})());});

@@ -1,0 +1,9 @@
+(function(root,factory){const api=factory(typeof module!=="undefined"&&module.exports?require("node:crypto").webcrypto:root.crypto);if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.WardrobeDeviceKey=api;})(globalThis,function(crypto){"use strict";
+// Encryption at rest in local IndexedDB; the unlocked same-origin app can decrypt.
+// It is not a password vault and is never included in the wardrobe backup/export.
+const rex=/^[A-Za-z0-9-]+\/the-wardrobe-data$/i,enc=new TextEncoder(),dec=new TextDecoder("utf-8",{fatal:true});
+const aad=repo=>enc.encode("wardrobe-device-v1|"+repo);
+async function seal(repo,token){if(!crypto?.subtle||!rex.test(repo)||typeof token!=="string"||!token.trim()||token.length>500)throw Error("Cannot remember this credential on this device.");const key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);const iv=crypto.getRandomValues(new Uint8Array(12)),cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:aad(repo)},key,enc.encode(token));return {version:1,repo,key,iv,cipher};}
+async function unseal(record){if(!record||record.version!==1||!rex.test(record.repo)||!record.key||record.key.extractable!==false||record.key.algorithm?.name!=="AES-GCM"||!(record.iv instanceof Uint8Array)||record.iv.length!==12||!(record.cipher instanceof ArrayBuffer)||record.cipher.byteLength<17||record.cipher.byteLength>2048)throw Error("Saved connection is unavailable. Reconnect manually.");try{const text=dec.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:record.iv,additionalData:aad(record.repo)},record.key,record.cipher));if(!text||text.length>500)throw Error("Invalid credential.");return text;}catch{throw Error("Saved connection could not be unlocked. Reconnect manually.");}}
+return {seal,unseal};
+});
